@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실시간 워드클라우드 - 학생 참여</title>
+  <!-- 1단계에서 만든 공통 디자인 파일 연결 -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <!-- ==================================================================
+         [1단계 카드] 4자리 참여 코드 입력 화면
+         ================================================================== -->
+    <section id="step1Card" class="card center-card">
+      <div class="badge">STUDENT JOIN</div>
+      <h1 class="title">워드클라우드 참여</h1>
+      <p class="subtitle">화면에 표시된 4자리 참여 코드를 입력하세요.</p>
+
+      <!-- form 태그를 사용하면 버튼 클릭과 엔터(Enter) 키 입력을 동시에 처리할 수 있습니다 -->
+      <form id="joinForm">
+        <div class="form-group">
+          <label for="roomCodeInput" class="form-label">참여 코드 (4자리 숫자)</label>
+          <input
+            type="text"
+            id="roomCodeInput"
+            class="input-field code-input"
+            inputmode="numeric"
+            pattern="[0-9]{4}"
+            maxlength="4"
+            placeholder="0000"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <button type="submit" id="joinBtn" class="btn btn-primary btn-large">
+          입장하기
+        </button>
+      </form>
+
+      <!-- 참여 코드 확인 중 오류/안내 메시지 -->
+      <p id="joinStatus" class="status-text" aria-live="polite"></p>
+    </section>
+
+    <!-- ==================================================================
+         [2단계 카드] 단어 입력 및 연속 전송 화면 (초기에는 숨김 상태)
+         ================================================================== -->
+    <section id="step2Card" class="card center-card" style="display: none;">
+      <div class="badge">참여 코드: <span id="activeRoomCode">----</span></div>
+      <h1 class="title">단어 보내기</h1>
+      <p class="subtitle">떠오르는 단어를 하나씩 입력해 보내 주세요. (여러 번 가능)</p>
+
+      <!-- 단어 입력 폼 (엔터 키로 바로 제출 가능) -->
+      <form id="wordForm">
+        <div class="form-group">
+          <label for="wordInput" class="form-label">단어 입력 (최대 20자)</label>
+          <input
+            type="text"
+            id="wordInput"
+            class="input-field"
+            maxlength="20"
+            placeholder="예: 인공지능, 창의력, 협동"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <button type="submit" id="sendWordBtn" class="btn btn-primary btn-large">
+          보내기
+        </button>
+      </form>
+
+      <!-- 전송 성공/오류 메시지 -->
+      <p id="sendStatus" class="status-text" aria-live="polite"></p>
+
+      <!-- 내가 방금 보낸 단어들을 화면 아래에 칩 형태로 표시 (학생 확인용) -->
+      <div id="sentHistoryBox" class="sent-words-box" style="display: none;">
+        <span class="form-label">내가 보낸 단어</span>
+        <div id="sentChipList" class="chip-list"></div>
+      </div>
+
+      <!-- 다른 방으로 이동할 수 있는 보조 버튼 -->
+      <div style="margin-top: 24px;">
+        <button type="button" id="changeRoomBtn" class="btn btn-secondary">
+          다른 코드로 입장
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 1. Firebase 핵심 SDK 및 Realtime Database SDK (compat 10.12.2 버전) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- 2. 내 Firebase 설정 파일 (db 변수 사용) -->
+  <script src="firebase-config.js"></script>
+
+  <!-- 3. 학생 참여 및 단어 전송 동작 스크립트 -->
+  <script>
+    // 화면 요소 가져오기
+    const step1Card = document.getElementById("step1Card");
+    const step2Card = document.getElementById("step2Card");
+
+    const joinForm = document.getElementById("joinForm");
+    const roomCodeInput = document.getElementById("roomCodeInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const joinStatus = document.getElementById("joinStatus");
+
+    const activeRoomCodeSpan = document.getElementById("activeRoomCode");
+    const wordForm = document.getElementById("wordForm");
+    const wordInput = document.getElementById("wordInput");
+    const sendWordBtn = document.getElementById("sendWordBtn");
+    const sendStatus = document.getElementById("sendStatus");
+
+    const sentHistoryBox = document.getElementById("sentHistoryBox");
+    const sentChipList = document.getElementById("sentChipList");
+    const changeRoomBtn = document.getElementById("changeRoomBtn");
+
+    // 현재 입장한 4자리 참여 코드를 저장할 변수
+    let currentRoomCode = "";
+
+    // ------------------------------------------------------------------------
+    // [기능 1] URL 주소에 ?code=1234 가 있으면 참여 코드 입력칸에 자동 채우기
+    // ------------------------------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get("code");
+
+      // 숫자 4자리 형식일 때만 자동으로 채워 줍니다.
+      if (urlCode && /^[0-9]{4}$/.test(urlCode.trim())) {
+        roomCodeInput.value = urlCode.trim();
+      }
+      roomCodeInput.focus();
+    });
+
+    // 참여 코드 입력칸에 숫자 외의 문자가 들어오면 자동으로 제거
+    roomCodeInput.addEventListener("input", () => {
+      roomCodeInput.value = roomCodeInput.value.replace(/[^0-9]/g, "");
+    });
+
+    // ------------------------------------------------------------------------
+    // [기능 2] 1단계: 참여 코드 확인 및 입장 처리
+    // ------------------------------------------------------------------------
+    joinForm.addEventListener("submit", async (event) => {
+      event.preventDefault(); // 폼 제출 시 페이지 새로고침 방지
+
+      const code = roomCodeInput.value.trim();
+
+      // 4자리 숫자인지 기본 검사
+      if (!/^[0-9]{4}$/.test(code)) {
+        joinStatus.textContent = "4자리 숫자를 정확히 입력해 주세요.";
+        joinStatus.className = "status-text error-text";
+        roomCodeInput.focus();
+        return;
+      }
+
+      joinBtn.disabled = true;
+      joinBtn.textContent = "코드 확인 중...";
+      joinStatus.textContent = "";
+      joinStatus.className = "status-text";
+
+      try {
+        // Firebase DB의 rooms/{코드} 경로가 실제로 존재하는지 조회
+        const snapshot = await db.ref("rooms/" + code).once("value");
+
+        if (!snapshot.exists()) {
+          // 방이 존재하지 않는 경우
+          joinStatus.textContent = "존재하지 않는 참여 코드입니다. 번호를 다시 확인해 주세요.";
+          joinStatus.className = "status-text error-text";
+          joinBtn.disabled = false;
+          joinBtn.textContent = "입장하기";
+          roomCodeInput.select();
+          return;
+        }
+
+        // 방이 존재하면 입장 성공! 상태 저장 후 2단계 화면으로 전환
+        currentRoomCode = code;
+        activeRoomCodeSpan.textContent = currentRoomCode;
+
+        step1Card.style.display = "none";
+        step2Card.style.display = "block";
+
+        // 단어 입력칸을 비우고 바로 타이핑할 수 있게 포커스 이동
+        wordInput.value = "";
+        sendStatus.textContent = "";
+        wordInput.focus();
+      } catch (error) {
+        console.error("참여 코드 확인 오류:", error);
+        joinStatus.textContent = "연결 중 오류가 발생했습니다: " + error.message;
+        joinStatus.className = "status-text error-text";
+      } finally {
+        joinBtn.disabled = false;
+        joinBtn.textContent = "입장하기";
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // [기능 3] 2단계: 단어 전송 (Firebase push) 및 연속 입력 준비
+    // ------------------------------------------------------------------------
+    wordForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const rawWord = wordInput.value.trim();
+
+      // 빈 칸만 입력한 경우 차단
+      if (!rawWord) {
+        sendStatus.textContent = "단어를 입력한 뒤 보내기를 눌러 주세요.";
+        sendStatus.className = "status-text error-text";
+        wordInput.focus();
+        return;
+      }
+
+      // 최대 20자 제한 재확인
+      const cleanWord = rawWord.slice(0, 20);
+
+      sendWordBtn.disabled = true;
+      sendWordBtn.textContent = "전송 중...";
+
+      try {
+        // rooms/{코드}/responses 아래에 고유 자동 ID로 데이터 추가(push)
+        await db.ref(`rooms/${currentRoomCode}/responses`).push({
+          words: [cleanWord],
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        // 성공 안내 표시
+        sendStatus.textContent = `'${cleanWord}' 전송 완료! 다음 단어를 입력할 수 있습니다.`;
+        sendStatus.className = "status-text success-text";
+
+        // 내가 보낸 단어 목록에 칩 추가
+        addSentWordChip(cleanWord);
+
+        // 연속 입력을 위해 입력칸을 비우고 즉시 포커스 맞추기
+        wordInput.value = "";
+        wordInput.focus();
+      } catch (error) {
+        console.error("단어 전송 오류:", error);
+        sendStatus.textContent = "전송에 실패했습니다. 다시 시도해 주세요. (" + error.message + ")";
+        sendStatus.className = "status-text error-text";
+      } finally {
+        sendWordBtn.disabled = false;
+        sendWordBtn.textContent = "보내기";
+      }
+    });
+
+    // 학생이 보낸 단어를 화면 하단에 작은 배지(칩)로 쌓아주는 보조 함수
+    function addSentWordChip(word) {
+      sentHistoryBox.style.display = "block";
+      const chip = document.createElement("span");
+      chip.className = "word-chip";
+      chip.textContent = word; // textContent를 사용해 특수문자 입력 시에도 안전하게 표시
+      sentChipList.prepend(chip);
+    }
+
+    // ------------------------------------------------------------------------
+    // [기능 4] '다른 코드로 입장' 버튼 클릭 시 1단계 화면으로 복귀
+    // ------------------------------------------------------------------------
+    changeRoomBtn.addEventListener("click", () => {
+      currentRoomCode = "";
+      step2Card.style.display = "none";
+      step1Card.style.display = "block";
+
+      // 이전 입력 내역 및 상태 초기화
+      sentChipList.innerHTML = "";
+      sentHistoryBox.style.display = "none";
+      sendStatus.textContent = "";
+      joinStatus.textContent = "";
+
+      roomCodeInput.value = "";
+      roomCodeInput.focus();
+    });
+  </script>
+</body>
+</html>

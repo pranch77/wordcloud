@@ -1,0 +1,287 @@
+/* ============================================================================
+   [1단계] 실시간 워드클라우드 공통 스타일시트 (style.css)
+   - 기본 테마: 어두운 남색(#0f172a), 카드(#1e293b), 보라색 포인트(#6366f1)
+   ============================================================================ */
+
+/* 기본 여백 초기화 및 박스 크기 계산 통일 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+  background-color: #0f172a; /* 어두운 남색 배경 */
+  color: #f8fafc;            /* 밝은 흰색 계열 글자 */
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* 화면 중앙 정렬용 기본 컨테이너 (index.html, join.html 공용) */
+.container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+/* 짙은 회색 카드 공통 스타일 */
+.card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 36px 28px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
+}
+
+.center-card {
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+/* 상단 작은 라벨 배지 */
+.badge {
+  display: inline-block;
+  background-color: rgba(99, 102, 241, 0.18);
+  color: #a5b4fc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.subtitle {
+  font-size: 0.98rem;
+  color: #94a3b8;
+  margin-bottom: 28px;
+}
+
+/* 버튼 공통 스타일 */
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 보라색 메인 버튼 */
+.btn-primary {
+  background-color: #6366f1;
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #4f46e5;
+}
+
+/* 보조 버튼 (초기화, 저장 등) */
+.btn-secondary {
+  background-color: #334155;
+  color: #f1f5f9;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #475569;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.btn-large {
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 1.08rem;
+}
+
+/* 상태 및 오류 안내 문구 */
+.status-text {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: #94a3b8;
+  min-height: 1.4em;
+  word-break: keep-all;
+}
+
+.error-text {
+  color: #f87171;
+}
+
+.success-text {
+  color: #4ade80;
+}
+
+/* ============================================================================
+   [2단계 join.html 미리 정의] 학생 참여 화면용 폼 스타일
+   ============================================================================ */
+.form-group {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.input-field {
+  width: 100%;
+  padding: 14px 16px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  color: #f8fafc;
+  font-size: 1.05rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.input-field:focus {
+  border-color: #6366f1;
+}
+
+.code-input {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+}
+
+/* 보낸 단어 목록 칩 */
+.sent-words-box {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #334155;
+  text-align: left;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.word-chip {
+  background-color: rgba(99, 102, 241, 0.2);
+  color: #c7d2fe;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* ============================================================================
+   [3단계 present.html 미리 정의] 강사 발표 화면 레이아웃
+   ============================================================================ */
+.present-layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.present-header {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 18px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.room-code-box {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.room-code-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #818cf8;
+  letter-spacing: 0.12em;
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.wordcloud-stage {
+  flex: 1;
+  min-height: 520px;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 600px) {
+  .card {
+    padding: 28px 20px;
+  }
+
+  .title {
+    font-size: 1.45rem;
+  }
+
+  .room-code-number {
+    font-size: 1.75rem;
+  }
+
+  .wordcloud-stage {
+    min-height: 400px;
+  }
+}
